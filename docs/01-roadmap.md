@@ -1,0 +1,61 @@
+# Roadmap do Projeto — VoiceBox
+
+```mermaid
+flowchart LR
+    F0["Fase 0: Docs & Auditoria"] --> F1["Fase 1: Sonda GT2, Ambiente & APO"]
+    F1 --> F2["Fase 2: Áudio Live (cpal) & Presets"]
+    F2 --> F3["Fase 3: UI Linear/Apple (Svelte 5)"]
+    F3 --> F4["Fase 4: Instalador, Updater & 2 PCs"]
+    F4 --> F5["Fase 5 (v1.1): Múltiplos Perfis"]
+```
+
+---
+
+## Fase 0 — Pesquisa, Documentação e Auditoria *(Concluída)*
+- [x] Mapeamento de ferramentas existentes e lacunas de UX.
+- [x] Estudo técnico da integração programática com Equalizer APO e VST2.
+- [x] Definição da cadeia DSP vocal (masculina vs. feminina) e stack Tauri v2 + Rust + Svelte 5.
+- [x] Entrevista de requisitos, auditoria técnica em 3 frentes (Áudio/APO, Tauri/Windows, UX/Docs) e fechamento dos ADRs 001–005.
+
+## Fase 1 — Sonda de Hardware (GT2), Ambiente e Motor APO
+- [ ] **Sonda inicial obrigatória no QCY Heroad GT2 real** (dongle 2.4 GHz e USB-C):
+  - Ler `IAudioClient::GetMixFormat()` (`nSamplesPerSec`, `nChannels`, `wBitsPerSample`) para confirmar se opera em 48 kHz / 32 kHz / 16 kHz e 1 ou 2 canais.
+  - Inspecionar `HKLM\...\MMDevices\Audio\Capture\{GUID}\FxProperties` com HEROAD Audio+ instalado para verificar se existe APO nativo do fabricante no microfone.
+- [ ] Instalar toolchain Rust (`rustup` + MSVC Build Tools), Node.js e validar **Equalizer APO** no microfone do QCY Heroad GT2 (`SFX/EFX`).
+- [ ] Mapear empiricamente as curvas e nomes exatos dos parâmetros dos plugins VST2 escolhidos (`ReaGate`, `ReaComp`, `RNNoise`, `Limiter`).
+- [ ] Criar projeto base **Tauri v2** (`"windows": []`, `tauri-plugin-single-instance`, interceptação de `--elevated-setup` / `--uninstall-cleanup` antes do `Builder`) + módulo Rust `apo_engine`:
+  - Enumeração de endpoints de captura via Windows Core Audio (`{GUID}`, `friendly_name`, `VID/PID`, `GetMixFormat`, `GetMute`).
+  - Verificação completa de saúde do APO (`ConfigPath`, `FxProperties` CLSID, `Disable_SysFx`, `DeviceState == ACTIVE`, escrita em `mic.txt`).
+  - Gerador de `mic.txt` na ordem correta (`HPF -> RNNoise -> Gate -> EQ -> Preamp/Comp -> Limiter`, com clamp de Nyquist `< 0.45 * sr`, adaptação mono/estéreo e reset `Device: all` + `Stage: post-mix capture` + `Channel: all`).
+  - Escrita atômica via pasta irmã `EqualizerAPO\voicebox_tmp\` + retry `MoveFileExW` + hash-check + debounce (200 ms).
+  - Setup elevado pontual (`ShellExecuteExW` com `"runas"` + SIDs numéricos `*S-1-5-19` e SID do usuário) + download oficial com verificação SHA-256 dos VST2.
+
+## Fase 2 — Captura Pós-APO (`cpal`) e Calibração dos Presets
+- [ ] Implementar worker thread dedicada para `cpal` (isolando `cpal::Stream` `!Send`), ativa **somente com a janela aberta** (desligada imediatamente ao fechar para a bandeja):
+  - Medidor de nível em tempo real (Peak/RMS via `AtomicU32`) com reconexão automática após `AUDCLNT_E_DEVICE_INVALIDATED`.
+  - Gravador em memória (6 s) + reprodução em loop com upmix mono → estéreo/7.1 e resample caso a saída difira da entrada.
+- [ ] Implementar persistência atômica de estado em `%APPDATA%\VoiceBox\state.json` (com `preset_overrides` por preset, `VID/PID` do mic e array `profiles` preparado para v1.1).
+- [ ] Calibrar na prática os 4 presets (`Limpo`, `Broadcast`, `Clareza`, `Noite`) para Base Masculina e Base Feminina no QCY Heroad GT2 (validando interação com ENC por hardware).
+
+## Fase 3 — Interface Minimalista (Estilo Linear / Apple) e Bandeja
+- [ ] Construir tela principal PT-BR ultra limpa (**Tauri v2 + Svelte 5 + TypeScript + Tailwind CSS**, frontend stateless hidratado via `get_app_state`):
+  - Cabeçalho com seletor discreto de microfone (`QCY Heroad GT2 · 48 kHz ▾`), menu `⋯` (Autostart, Refazer setup, Copiar diagnóstico, Verificar atualizações) e botão Ligar/Desligar.
+  - Barra VU ao vivo + estados claros (fone desligado, mic mutado, ≠ 48 kHz, APO desconectado).
+  - Seletor discreto de **Base Vocal** (`Masculina` | `Feminina`).
+  - 4 cards de presets + 3 controles humanos salvos por preset (`Redução de Ruído`, `Graves / Corpo`, `Clareza`) + `Restaurar`.
+  - Botão de teste `Gravar e Ouvir (6s)` com aviso *"Regrave para ouvir a alteração"* caso controles mudem durante o loop.
+  - Fluxo de Setup Guiado + card final de configuração recomendada no Discord/Windows (desligar Krisp/AGC/Modo Exclusivo).
+- [ ] Configurar System Tray nativo (`show_menu_on_left_click(false)`):
+  - Clique esquerdo abre/recria a janela; clique direito exibe Presets, Ligar/Desligar, Abrir e `Sair` (que escreve Bypass e libera `allow_exit`).
+  - `RunEvent::ExitRequested` controlado por `allow_exit` + destruição da WebView ao fechar (com `wry >= 0.57.4` e `.disable_drag_drop_handler()`).
+- [ ] Configurar `tauri-plugin-autostart` com `["--minimized"]`.
+
+## Fase 4 — Empacotamento NSIS, Auto-Updater e Testes Reais (Nos 2 PCs)
+- [ ] Configurar instalador Windows **NSIS (`currentUser`)** + hook `NSIS_HOOK_PREUNINSTALL` protegido por `${If} $UpdateMode == 0` para desinstalação limpa do Equalizer APO.
+- [ ] Configurar **`tauri-plugin-updater`** (`installMode: "passive"`, assinatura Ed25519 + `latest.json` no GitHub Releases).
+- [ ] Instalar no seu PC e no PC da sua namorada e validar em chamadas reais (Discord, jogos, Meet), afinando presets via atualizações em 1 clique.
+
+## Fase 5 (v1.1) — Múltiplos Perfis e Polimento *(Somente após Fase 4 aprovada)*
+- [ ] Suporte a criar, renomear, editar cor/base vocal, excluir e alternar rapidamente entre múltiplos perfis na tela e pela bandeja do Windows.
+- [ ] Monitoramento contínuo em segundo plano para detectar silenciosamente resets do Windows Update.
+- [ ] Atalhos globais de teclado (opcional).

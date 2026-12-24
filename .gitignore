@@ -1,0 +1,27 @@
+# Rust / Cargo
+/target/
+**/target/
+*.rs.bk
+
+# Node / Svelte / Vite
+node_modules/
+dist/
+.svelte-kit/
+*.local
+
+# Tauri / Signing keys (NUNCA commitar chaves privadas!)
+*.key
+*.pem
+src-tauri/gen/
+
+# VST2 proprietary / downloaded binaries (baixados no setup via SHA-256)
+vst_cache/
+*.dll
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/*
+!.vscode/extensions.json
