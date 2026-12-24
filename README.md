@@ -24,6 +24,7 @@ Os estudos exploratórios iniciais ficam isolados na branch [`research`](https:/
 - [ADR-005 — Distribuição e Atualizações Automáticas (`tauri-plugin-updater`)](docs/decisoes/ADR-005-distribuicao-e-auto-update.md)
 
 ### Especificações
+- [Sonda Real de Hardware — QCY Heroad GT2](docs/specs/sonda-hardware-gt2.md) — formato 48 kHz mono, 3 GUIDs históricos e APOs do fabricante (`THXAPO` / `VocaEffectPack`).
 - [UX, Telas e Fluxos](docs/specs/ux-telas-e-fluxos.md) — layout estilo Linear/Apple, bandeja do Windows, teste de voz e 3 controles humanos.
 - [Presets e Parâmetros DSP](docs/specs/presets-e-parametros-dsp.md) — calibração inicial dos 4 presets para voz masculina e feminina.
 - [Setup Guiado e Integração com Equalizer APO](docs/specs/setup-guiado-e-integracao-apo.md) — instalação única, permissões de pasta, escrita atômica e verificações de integridade.

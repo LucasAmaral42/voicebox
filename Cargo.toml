@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/voicebox-core"]
+resolver = "2"

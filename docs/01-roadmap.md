@@ -18,9 +18,9 @@ flowchart LR
 - [x] Entrevista de requisitos, auditoria técnica em 3 frentes (Áudio/APO, Tauri/Windows, UX/Docs) e fechamento dos ADRs 001–005.
 
 ## Fase 1 — Sonda de Hardware (GT2), Ambiente e Motor APO
-- [ ] **Sonda inicial obrigatória no QCY Heroad GT2 real** (dongle 2.4 GHz e USB-C):
-  - Ler `IAudioClient::GetMixFormat()` (`nSamplesPerSec`, `nChannels`, `wBitsPerSample`) para confirmar se opera em 48 kHz / 32 kHz / 16 kHz e 1 ou 2 canais.
-  - Inspecionar `HKLM\...\MMDevices\Audio\Capture\{GUID}\FxProperties` com HEROAD Audio+ instalado para verificar se existe APO nativo do fabricante no microfone.
+- [x] **Sonda inicial obrigatória no QCY Heroad GT2 real** ([ver resultados](specs/sonda-hardware-gt2.md)):
+  - [x] Lido `MMDevices\Audio\Capture`: **`48000 Hz, 1 ch (mono), 16-bit`** confirmado (RNNoise suportado; 3 GUIDs históricos distintos confirmam uso de `VID/PID`).
+  - [x] Inspecionado `Capture\FxProperties`: detectado **`THX Spatial Audio` (`THXAPO`)** e **`VocaEffectPack`** em 1 endpoint — validar convivência com "Use original APO" marcado vs. desmarcado na Fase 1B.
 - [ ] Instalar toolchain Rust (`rustup` + MSVC Build Tools), Node.js e validar **Equalizer APO** no microfone do QCY Heroad GT2 (`SFX/EFX`).
 - [ ] Mapear empiricamente as curvas e nomes exatos dos parâmetros dos plugins VST2 escolhidos (`ReaGate`, `ReaComp`, `RNNoise`, `Limiter`).
 - [ ] Criar projeto base **Tauri v2** (`"windows": []`, `tauri-plugin-single-instance`, interceptação de `--elevated-setup` / `--uninstall-cleanup` antes do `Builder`) + módulo Rust `apo_engine`:
