@@ -40,6 +40,7 @@
 
   let snapshot = $state<AppSnapshot | null>(null);
   let showSetup = $state(false);
+  let setupAutoChecked = false;
   let settingUp = $state(false);
   let toast = $state<string | null>(null);
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -105,6 +106,16 @@
   async function refreshState() {
     const next = await getAppState();
     snapshot = next;
+    if (!setupAutoChecked) {
+      setupAutoChecked = true;
+      const needsInitialSetup =
+        !next.health.apo_installed ||
+        !next.health.include_configured ||
+        !next.health.mic_writable;
+      if (needsInitialSetup) {
+        showSetup = true;
+      }
+    }
   }
 
   $effect(() => {
@@ -229,6 +240,8 @@
     try {
       snapshot = await runElevatedSetup();
       showToast('Equalizer APO configurado com sucesso');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err));
     } finally {
       settingUp = false;
     }
@@ -362,7 +375,7 @@
 
   {#if toast}
     <div
-      class="fixed bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/[0.12] bg-[#14161A]/95 px-3 py-1.5 text-[11.5px] font-medium text-[#F5F5F7] shadow-xl backdrop-blur"
+      class="fixed bottom-3 left-1/2 z-50 -translate-x-1/2 rounded-full border border-white/[0.12] bg-[#14161A]/95 px-3 py-1.5 text-[11.5px] font-medium text-[#F5F5F7] shadow-xl backdrop-blur"
     >
       {toast}
     </div>

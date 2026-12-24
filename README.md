@@ -33,5 +33,21 @@ Os estudos exploratórios iniciais ficam isolados na branch [`research`](https:/
 
 ## Status Atual
 
-- **Fase atual:** Definição e Documentação (`concluída`).
-- **Código-fonte:** Ainda não iniciado intencionalmente — aguardando revisão das especificações e aprovação para começar a Fase 1.
+- **Fase 0 (Documentação e ADRs):** concluída.
+- **Implementado na `main`:**
+  - `crates/voicebox-core`: presets (Masculina/Feminina), gerador de `mic.txt` (guarda de Nyquist e reset de escopo), encoder de `ChunkData` do RNNoise e persistência atômica de `state.json`.
+  - `src/` (Svelte 5 + Tailwind v4): tela principal, VU meter, ajuste rápido por preset, teste de voz (6s), menu `⋯`, Setup Guiado (com abertura automática na 1ª execução) e mock de preview no navegador.
+  - `src-tauri/` (Tauri v2): System Tray, `single-instance`, autostart (`--minimized`), worker `cpal`, enumeração/saúde do APO, setup elevado por SID e hook NSIS de desinstalação (validado em build MSVC).
+- **Próximas pendências para fechar a v1:**
+  - Obtenção e verificação SHA-256 dos plugins VST2 no Setup Guiado (`vst_catalog.rs` / `setup.rs`).
+  - Calibração empírica das curvas VST2 (`ReaGate`, `ReaComp`, `LoudMax64`).
+  - Teste prático no QCY Heroad GT2 real (convivência com `THXAPO` / `VocaEffectPack` e afinação dos presets).
+  - Auto-updater (`tauri-plugin-updater` + Ed25519 + GitHub Releases, Fase 4).
+
+## Comandos Úteis
+
+```bash
+cargo test -p voicebox-core   # testes unitários do núcleo DSP/config
+npm run check                 # verificação de tipos Svelte/TypeScript
+npm run dev                   # preview da interface no navegador (modo mock)
+```

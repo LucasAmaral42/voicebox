@@ -44,8 +44,8 @@
   );
 </script>
 
-<div class="flex flex-col gap-3">
-  <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+<div class="flex flex-col gap-2.5">
+  <div class="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
     <div>
       <h1 class="text-[14px] font-semibold tracking-[-0.015em] text-[#F5F5F7]">
         Setup Guiado
@@ -64,7 +64,7 @@
   </div>
 
   <!-- Passo 1: Base Vocal -->
-  <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-3">
+  <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-2.5">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span class="flex h-5 w-5 items-center justify-center rounded-full bg-[#3B82F6]/20 text-[10.5px] font-semibold text-[#3B82F6]">1</span>
@@ -94,7 +94,7 @@
   </div>
 
   <!-- Passo 2: Equalizer APO -->
-  <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-3">
+  <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-2.5">
     <div class="flex items-start justify-between gap-2">
       <div class="flex items-start gap-2">
         <span
@@ -128,7 +128,7 @@
   </div>
 
   <!-- Passo 3: Microfone vinculado -->
-  <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-3">
+  <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-2.5">
     <div class="flex items-start gap-2">
       <span
         class={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold ${
@@ -175,7 +175,7 @@
   </div>
 
   <!-- Passo 4: Permissão e Plugins VST2 -->
-  <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-3">
+  <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-2.5">
     <div class="flex items-start justify-between gap-2">
       <div class="flex items-start gap-2">
         <span
@@ -210,7 +210,7 @@
   </div>
 
   <!-- Passo 5: Conferência Final & Dica Discord / Windows -->
-  <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-3">
+  <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-2.5">
     <div class="flex items-start gap-2">
       <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-[10.5px] font-semibold text-[#8E929B]">5</span>
       <div class="text-[11px] leading-relaxed text-[#8E929B]">

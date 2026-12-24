@@ -59,7 +59,7 @@
 
 <svelte:window onclick={handleWindowClick} />
 
-<header class="relative z-20 pb-3 border-b border-white/[0.08]">
+<header class="relative z-30 pb-3 border-b border-white/[0.08]">
   <div class="flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 min-w-0">
       <span
@@ -102,7 +102,7 @@
           <div
             role="menu"
             tabindex="-1"
-            class="absolute right-0 top-8 w-56 rounded-lg border border-white/[0.1] bg-[#14161A] p-1 shadow-2xl shadow-black/60"
+            class="absolute right-0 top-8 z-40 w-56 rounded-lg border border-white/[0.1] bg-[#14161A] p-1 shadow-2xl shadow-black/60"
             onclick={(e) => e.stopPropagation()}
             onkeydown={(e) => {
               if (e.key === 'Escape') menuOpen = false;
@@ -217,7 +217,7 @@
       <div
         role="listbox"
         tabindex="-1"
-        class="absolute left-0 top-6 z-30 w-full rounded-lg border border-white/[0.1] bg-[#14161A] p-1 shadow-2xl shadow-black/60"
+        class="absolute left-0 top-6 z-40 w-full rounded-lg border border-white/[0.1] bg-[#14161A] p-1 shadow-2xl shadow-black/60"
         onclick={(e) => e.stopPropagation()}
         onkeydown={(e) => {
           if (e.key === 'Escape') deviceMenuOpen = false;
