@@ -258,7 +258,6 @@ pub fn enumerate_capture_endpoints() -> Result<Vec<CaptureEndpointInfo>, String>
     use windows::Win32::Media::Audio::{
         eCapture, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
     };
-    use windows::Win32::System::Com::StructuredStorage::PropVariantClear;
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
         COINIT_MULTITHREADED, STGM_READ,
@@ -313,10 +312,8 @@ pub fn enumerate_capture_endpoints() -> Result<Vec<CaptureEndpointInfo>, String>
                 .OpenPropertyStore(STGM_READ)
                 .ok()
                 .and_then(|store| {
-                    let mut prop = store.GetValue(&PKEY_Device_FriendlyName).ok()?;
-                    let name = propvariant_to_string(&prop);
-                    let _ = PropVariantClear(&mut prop);
-                    name
+                    let prop = store.GetValue(&PKEY_Device_FriendlyName).ok()?;
+                    propvariant_to_string(&prop)
                 })
                 .unwrap_or_else(|| guid.clone());
 
@@ -380,9 +377,7 @@ unsafe fn pwstr_to_string(ptr: windows::core::PWSTR) -> String {
 }
 
 #[cfg(windows)]
-unsafe fn propvariant_to_string(
-    prop: &windows::Win32::System::Com::StructuredStorage::PROPVARIANT,
-) -> Option<String> {
+unsafe fn propvariant_to_string(prop: &windows::core::PROPVARIANT) -> Option<String> {
     let s = prop.to_string();
     if s.is_empty() {
         None
@@ -433,8 +428,10 @@ unsafe fn read_reg_sz(hkey: windows::Win32::System::Registry::HKEY, value_name: 
     }
 
     let u16s: Vec<u16> = buf
-        .chunks_exact(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&[a, b]| u16::from_le_bytes([a, b]))
         .collect();
     let end = u16s.iter().position(|&c| c == 0).unwrap_or(u16s.len());
     Some(String::from_utf16_lossy(&u16s[..end]))
@@ -445,7 +442,7 @@ unsafe fn read_fx_properties(guid: &str) -> (bool, bool) {
     use windows::core::PCWSTR;
     use windows::Win32::System::Registry::{
         RegCloseKey, RegEnumValueW, RegOpenKeyExW, HKEY, HKEY_LOCAL_MACHINE, KEY_READ, REG_DWORD,
-        REG_SZ, REG_VALUE_TYPE,
+        REG_SZ,
     };
 
     let subkey = format!(
@@ -476,7 +473,7 @@ unsafe fn read_fx_properties(guid: &str) -> (bool, bool) {
         let mut name_len = name_buf.len() as u32;
         let mut data_buf = vec![0u8; 1024];
         let mut data_len = data_buf.len() as u32;
-        let mut val_type = REG_VALUE_TYPE::default();
+        let mut val_type: u32 = 0;
 
         let status = RegEnumValueW(
             hkey,
@@ -494,15 +491,20 @@ unsafe fn read_fx_properties(guid: &str) -> (bool, bool) {
         index += 1;
 
         let val_name = String::from_utf16_lossy(&name_buf[..name_len as usize]);
-        if val_name.eq_ignore_ascii_case(DISABLE_SYSFX_KEY) && val_type == REG_DWORD && data_len >= 4 {
+        if val_name.eq_ignore_ascii_case(DISABLE_SYSFX_KEY)
+            && val_type == REG_DWORD.0
+            && data_len >= 4
+        {
             let v = u32::from_le_bytes([data_buf[0], data_buf[1], data_buf[2], data_buf[3]]);
             disable_sysfx = v != 0;
         }
 
-        if val_type == REG_SZ && data_len >= 2 {
+        if val_type == REG_SZ.0 && data_len >= 2 {
             let u16s: Vec<u16> = data_buf[..data_len as usize]
-                .chunks_exact(2)
-                .map(|c| u16::from_le_bytes([c[0], c[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|&[a, b]| u16::from_le_bytes([a, b]))
                 .collect();
             let end = u16s.iter().position(|&c| c == 0).unwrap_or(u16s.len());
             let s = String::from_utf16_lossy(&u16s[..end]);

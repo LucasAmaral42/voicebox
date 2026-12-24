@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
@@ -65,17 +65,9 @@ impl ManagedApp {
         let endpoints = enumerate_capture_endpoints().unwrap_or_default();
         let resolved = resolve_selected_endpoint(state_guard.device.as_ref(), &endpoints);
 
-        // Auto-migra GUID se mesmo microfone físico reapareceu em nova porta USB já com APO ativo.
-        if resolved.auto_migrated {
-            if let Some(ep) = resolved.endpoint {
-                state_guard.device = Some(DeviceInfo {
-                    guid: ep.guid.clone(),
-                    friendly_name: ep.friendly_name.clone(),
-                    hardware_id: ep.hardware_id.clone(),
-                });
-                let _ = save_state_atomic(&self.state_path, &state_guard);
-            }
-        } else if state_guard.device.is_none() {
+        // Auto-migra GUID se mesmo microfone físico reapareceu em nova porta USB já com APO ativo,
+        // ou salva o endpoint padrão na primeira abertura.
+        if resolved.auto_migrated || state_guard.device.is_none() {
             if let Some(ep) = resolved.endpoint {
                 state_guard.device = Some(DeviceInfo {
                     guid: ep.guid.clone(),
