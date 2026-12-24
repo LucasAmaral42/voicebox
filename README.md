@@ -10,10 +10,11 @@
 - [Visão Geral do Produto](docs/00-visao-geral.md) — objetivo, usuários (PCs separados), escopo da v1 (perfil único) e evolução para múltiplos perfis na v1.1.
 - [Roadmap de Fases](docs/01-roadmap.md) — etapas de validação, MVP funcional e recursos planejados para v1.1+.
 
-### Pesquisa Técnica e de Mercado
-- [01 — Projetos Existentes e Lições de UX](docs/pesquisa/01-projetos-existentes.md) — análise de Peace EQ, Easy MIC Booster, Olive, EACS e lacuna identificada.
-- [02 — Arquitetura do Equalizer APO e VST2](docs/pesquisa/02-equalizer-apo-arquitetura.md) — `config.txt`, `Include:`, `Device: {GUID}`, permissão `LOCAL SERVICE`, `ChunkData` do RNNoise e escrita atômica.
-- [03 — DSP Vocal e Stack GUI em Rust](docs/pesquisa/03-dsp-vocal-e-stack-rust.md) — ordem da cadeia DSP, voz masculina vs. feminina, `cpal` WASAPI pós-APO e comparativo Tauri v2 vs. egui/iced/Slint.
+### Pesquisa Técnica e de Mercado *(branch `research`)*
+Os estudos exploratórios iniciais ficam isolados na branch [`research`](https://github.com/LucasAmaral42/voicebox/tree/research/docs/pesquisa) para manter a `main` focada na fonte da verdade do projeto:
+- [01 — Projetos Existentes e Lições de UX](https://github.com/LucasAmaral42/voicebox/blob/research/docs/pesquisa/01-projetos-existentes.md)
+- [02 — Arquitetura do Equalizer APO e VST2](https://github.com/LucasAmaral42/voicebox/blob/research/docs/pesquisa/02-equalizer-apo-arquitetura.md)
+- [03 — DSP Vocal e Stack GUI em Rust](https://github.com/LucasAmaral42/voicebox/blob/research/docs/pesquisa/03-dsp-vocal-e-stack-rust.md)
 
 ### Decisões de Arquitetura (ADRs)
 - [ADR-001 — Motor de Áudio via Equalizer APO (Sem Microfone Virtual)](docs/decisoes/ADR-001-motor-audio-equalizer-apo.md)
