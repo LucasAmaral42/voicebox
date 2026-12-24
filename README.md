@@ -37,9 +37,8 @@ Os estudos exploratórios iniciais ficam isolados na branch [`research`](https:/
 - **Implementado na `main`:**
   - `crates/voicebox-core`: presets (Masculina/Feminina), gerador de `mic.txt` (guarda de Nyquist e reset de escopo), encoder de `ChunkData` do RNNoise e persistência atômica de `state.json`.
   - `src/` (Svelte 5 + Tailwind v4): tela principal, VU meter, ajuste rápido por preset, teste de voz (6s), menu `⋯`, Setup Guiado (com abertura automática na 1ª execução) e mock de preview no navegador.
-  - `src-tauri/` (Tauri v2): System Tray, `single-instance`, autostart (`--minimized`), worker `cpal`, enumeração/saúde do APO, setup elevado por SID e hook NSIS de desinstalação (validado em build MSVC).
+  - `src-tauri/` (Tauri v2): System Tray, `single-instance`, autostart (`--minimized`), worker `cpal`, enumeração/saúde do APO, setup elevado por SID com download automático e verificação SHA-256 dos VST2 oficiais (`ReaPlugs`, `RNNoise`, `LoudMax64`) e hook NSIS de desinstalação.
 - **Próximas pendências para fechar a v1:**
-  - Obtenção e verificação SHA-256 dos plugins VST2 no Setup Guiado (`vst_catalog.rs` / `setup.rs`).
   - Calibração empírica das curvas VST2 (`ReaGate`, `ReaComp`, `LoudMax64`).
   - Teste prático no QCY Heroad GT2 real (convivência com `THXAPO` / `VocaEffectPack` e afinação dos presets).
   - Auto-updater (`tauri-plugin-updater` + Ed25519 + GitHub Releases, Fase 4).

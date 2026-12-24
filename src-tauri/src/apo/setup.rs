@@ -8,6 +8,7 @@ use voicebox_core::config_gen::{
 };
 
 use super::registry::read_equalizer_apo_paths;
+use super::vst_installer::install_missing_vsts;
 
 /// SID bem-conhecido de `NT AUTHORITY\LOCAL SERVICE` (independe do idioma do Windows).
 pub const LOCAL_SERVICE_SID: &str = "S-1-5-19";
@@ -70,8 +71,28 @@ pub fn current_user_sid_string() -> Result<String, String> {
 pub fn launch_elevated_setup() -> Result<(), String> {
     let user_sid = current_user_sid_string()?;
     let exe = std::env::current_exe().map_err(|e| format!("Falha ao obter current_exe: {e}"))?;
-    let params = format!("--elevated-setup --user-sid {user_sid}");
-    shell_execute_runas_and_wait(&exe, &params)
+    let error_file = std::env::temp_dir().join(format!(
+        "voicebox_setup_err_{}.txt",
+        std::process::id()
+    ));
+    let _ = fs::remove_file(&error_file);
+    let params = format!(
+        "--elevated-setup --user-sid {user_sid} --error-file \"{}\"",
+        error_file.display()
+    );
+    let res = shell_execute_runas_and_wait(&exe, &params);
+    if let Err(generic_err) = res {
+        if let Ok(detail) = fs::read_to_string(&error_file) {
+            let _ = fs::remove_file(&error_file);
+            let trimmed = detail.trim();
+            if !trimmed.is_empty() {
+                return Err(trimmed.to_string());
+            }
+        }
+        return Err(generic_err);
+    }
+    let _ = fs::remove_file(&error_file);
+    Ok(())
 }
 
 #[cfg(not(windows))]
@@ -129,6 +150,9 @@ pub fn run_elevated_setup_cli(user_sid: &str) -> Result<(), String> {
         .map_err(|e| format!("Falha ao criar {}: {e}", tmp_dir.display()))?;
     fs::create_dir_all(&vst_dir)
         .map_err(|e| format!("Falha ao criar {}: {e}", vst_dir.display()))?;
+
+    // Baixa, valida SHA-256 e extrai somente os plugins VST2 oficiais que ainda faltam.
+    install_missing_vsts(&vst_dir)?;
 
     // Aplica ACLs estritamente por SID numérico (compatível com Windows PT-BR e contas padrão).
     let grant_local_service = format!("*{LOCAL_SERVICE_SID}:(OI)(CI)RX");

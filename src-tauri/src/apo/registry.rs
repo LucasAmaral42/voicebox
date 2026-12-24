@@ -185,7 +185,8 @@ pub fn check_apo_health(
 
     let include_configured = config_has_voicebox_include(paths);
     let vst = probe_vst_availability(paths);
-    let vst_ready = vst.reagate && vst.reacomp;
+    let vst_ready =
+        vst.reagate && vst.reacomp && vst.rnnoise_mono && vst.limiter_dll.is_some();
     let mic_writable = is_mic_dir_writable(paths);
 
     if usb_port_changed {

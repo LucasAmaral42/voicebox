@@ -11,6 +11,10 @@ fn main() {
             .find(|w| w[0] == "--user-sid")
             .map(|w| w[1].clone())
             .unwrap_or_default();
+        let error_file = args
+            .windows(2)
+            .find(|w| w[0] == "--error-file")
+            .map(|w| w[1].clone());
 
         if user_sid.is_empty() {
             std::process::exit(2);
@@ -18,7 +22,12 @@ fn main() {
 
         let code = match voicebox_lib::apo::setup::run_elevated_setup_cli(&user_sid) {
             Ok(()) => 0,
-            Err(_) => 1,
+            Err(err) => {
+                if let Some(path) = error_file {
+                    let _ = std::fs::write(path, err);
+                }
+                1
+            }
         };
         std::process::exit(code);
     }

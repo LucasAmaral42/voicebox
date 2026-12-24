@@ -111,7 +111,8 @@
       const needsInitialSetup =
         !next.health.apo_installed ||
         !next.health.include_configured ||
-        !next.health.mic_writable;
+        !next.health.mic_writable ||
+        !next.health.vst_ready;
       if (needsInitialSetup) {
         showSetup = true;
       }

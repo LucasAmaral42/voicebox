@@ -30,7 +30,7 @@ flowchart LR
   - [x] Gerador de `mic.txt` na ordem correta (`HPF -> RNNoise -> Gate -> EQ -> Preamp/Comp -> Limiter`, com clamp de Nyquist `< 0.45 * sr`, adaptação mono/estéreo e reset `Device: all` + `Stage: post-mix capture` + `Channel: all`).
   - [x] Escrita atômica via pasta irmã `EqualizerAPO\voicebox_tmp\` + retry `MoveFileExW` + hash-check + debounce (200 ms).
   - [x] Setup elevado pontual (`ShellExecuteExW` com `"runas"` + SIDs numéricos `*S-1-5-19` e SID do usuário, pastas, ACLs e `Include`).
-  - [ ] Download oficial automático com verificação SHA-256 dos plugins VST2 no Setup Guiado (`vst_catalog.rs` / `setup.rs`).
+  - [x] Download oficial automático com verificação SHA-256 dos plugins VST2 no Setup Guiado (`vst_catalog.rs` / `vst_installer.rs` / `setup.rs`).
 
 ## Fase 2 — Captura Pós-APO (`cpal`) e Calibração dos Presets
 - [x] Implementar worker thread dedicada para `cpal` (isolando `cpal::Stream` `!Send`), ativa **somente com a janela aberta** (desligada imediatamente ao fechar para a bandeja):

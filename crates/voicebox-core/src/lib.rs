@@ -39,7 +39,8 @@ mod tests {
 
     use crate::config_gen::{
         ensure_include_in_config_txt, generate_bypass_config, generate_mic_config,
-        remove_include_from_config_txt, BYPASS_CONTENT, DEFAULT_INCLUDE_REL, VstAvailability,
+        remove_include_from_config_txt, sha256_hex, BYPASS_CONTENT, DEFAULT_INCLUDE_REL,
+        VstAvailability,
     };
     use crate::presets::{resolve_dsp_chain, EqFilterType};
     use crate::rnnoise::{decode_rnnoise_chunk, encode_rnnoise_chunk};
@@ -47,7 +48,9 @@ mod tests {
         load_state, save_state_atomic, AppState, NoiseReduction, PresetId, PresetOverrides,
         VoiceBase,
     };
-    use crate::vst_catalog::verify_sha256;
+    use crate::vst_catalog::{
+        artifact_is_installed, missing_artifacts, verify_sha256, OFFICIAL_VST_ARTIFACTS,
+    };
 
     fn full_vst() -> VstAvailability {
         VstAvailability {
@@ -276,5 +279,64 @@ mod tests {
         // Remoção cirúrgica preserva regras de fone
         let removed = remove_include_from_config_txt(&with_inc, DEFAULT_INCLUDE_REL);
         assert_eq!(removed, original);
+    }
+
+    // === vst_catalog.rs ===
+
+    #[test]
+    fn vst_catalog_has_valid_pinned_sha256_and_mappings() {
+        assert_eq!(OFFICIAL_VST_ARTIFACTS.len(), 3);
+        for artifact in OFFICIAL_VST_ARTIFACTS {
+            assert!(
+                artifact.download_url.starts_with("https://"),
+                "URL não HTTPS em {}",
+                artifact.id
+            );
+            assert_eq!(
+                artifact.expected_sha256.len(),
+                64,
+                "SHA-256 inválido em {}",
+                artifact.id
+            );
+            assert!(
+                artifact
+                    .expected_sha256
+                    .chars()
+                    .all(|c| c.is_ascii_hexdigit()),
+                "SHA-256 não hexadecimal em {}",
+                artifact.id
+            );
+            assert!(!artifact.files.is_empty());
+        }
+
+        assert!(verify_sha256(
+            b"voicebox",
+            &sha256_hex(b"voicebox").to_ascii_uppercase()
+        ));
+        assert!(!verify_sha256(b"voicebox-tampered", &sha256_hex(b"voicebox")));
+    }
+
+    #[test]
+    fn vst_catalog_detects_missing_and_installed_artifacts() {
+        let dir = std::env::temp_dir().join(format!(
+            "voicebox_vst_catalog_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        assert_eq!(missing_artifacts(&dir).len(), OFFICIAL_VST_ARTIFACTS.len());
+
+        let loudmax = OFFICIAL_VST_ARTIFACTS
+            .iter()
+            .find(|a| a.id == "loudmax")
+            .unwrap();
+        assert!(!artifact_is_installed(&dir, loudmax));
+
+        fs::write(dir.join("LoudMax64.dll"), b"stub").unwrap();
+        assert!(artifact_is_installed(&dir, loudmax));
+        assert_eq!(missing_artifacts(&dir).len(), OFFICIAL_VST_ARTIFACTS.len() - 1);
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

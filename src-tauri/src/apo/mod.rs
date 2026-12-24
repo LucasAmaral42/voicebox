@@ -1,5 +1,6 @@
 pub mod registry;
 pub mod setup;
+pub mod vst_installer;
 pub mod writer;
 
 use std::path::PathBuf;
