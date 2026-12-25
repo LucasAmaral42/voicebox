@@ -157,13 +157,23 @@ fn extract_nsis_artifact(
     }
 
     let result = (|| -> Result<(), String> {
+        let mut search_roots = vec![extract_dir.clone()];
+        if let Some(pf) = std::env::var_os("ProgramFiles") {
+            let pf_path = PathBuf::from(pf);
+            search_roots.push(pf_path.join("VSTPlugins").join("ReaPlugs"));
+            search_roots.push(pf_path.join("VSTPlugins"));
+        }
+
         for mapping in artifact.files {
-            let found = find_file_recursive(&extract_dir, mapping.archive_path).ok_or_else(|| {
-                format!(
-                    "DLL '{}' não encontrada após extração de {}.",
-                    mapping.archive_path, artifact.display_name
-                )
-            })?;
+            let found = search_roots
+                .iter()
+                .find_map(|root| find_file_recursive(root, mapping.archive_path))
+                .ok_or_else(|| {
+                    format!(
+                        "DLL '{}' não encontrada após extração de {}.",
+                        mapping.archive_path, artifact.display_name
+                    )
+                })?;
             let dll_bytes = fs::read(&found)
                 .map_err(|e| format!("Falha ao ler '{}': {e}", found.display()))?;
             write_dll_atomic(vst_dir, mapping.target_filename, &dll_bytes)?;
