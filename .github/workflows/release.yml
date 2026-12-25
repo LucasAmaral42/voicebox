@@ -34,9 +34,10 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Run unit tests and typecheck
+      - name: Build frontend and run tests
         run: |
           npm run check
+          npm run build
           cargo test --workspace
 
       - name: Build NSIS installer and publish GitHub Release
