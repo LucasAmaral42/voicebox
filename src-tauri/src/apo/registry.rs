@@ -6,7 +6,11 @@ use voicebox_core::state::DeviceInfo;
 
 use super::{ApoHealthIssue, ApoHealthStatus, CaptureEndpointInfo, EqualizerApoPaths};
 
-pub const EQUALIZER_APO_CLSID: &str = "{EC1CC9CE-FAED-4822-828A-82A81A6F018F}";
+/// CLSIDs oficiais do Equalizer APO (Pre-Mix / Capture SFX e Post-Mix / EFX).
+pub const EQUALIZER_APO_CLSIDS: &[&str] = &[
+    "{EACD2258-FCAC-4FF4-B36D-419E924A6D79}",
+    "{EC1CC9CE-FAED-4822-828A-82A81A6F018F}",
+];
 pub const DISABLE_SYSFX_KEY: &str = "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5";
 
 #[cfg(windows)]
@@ -443,7 +447,7 @@ unsafe fn read_fx_properties(guid: &str) -> (bool, bool) {
     use windows::core::PCWSTR;
     use windows::Win32::System::Registry::{
         RegCloseKey, RegEnumValueW, RegOpenKeyExW, HKEY, HKEY_LOCAL_MACHINE, KEY_READ, REG_DWORD,
-        REG_SZ,
+        REG_MULTI_SZ, REG_SZ,
     };
 
     let subkey = format!(
@@ -464,7 +468,10 @@ unsafe fn read_fx_properties(guid: &str) -> (bool, bool) {
         return (false, false);
     }
 
-    let clsid_lower = EQUALIZER_APO_CLSID.to_ascii_lowercase();
+    let clsids_lower: Vec<String> = EQUALIZER_APO_CLSIDS
+        .iter()
+        .map(|c| c.to_ascii_lowercase())
+        .collect();
     let mut apo_installed = false;
     let mut disable_sysfx = false;
     let mut index: u32 = 0;
@@ -500,17 +507,21 @@ unsafe fn read_fx_properties(guid: &str) -> (bool, bool) {
             disable_sysfx = v != 0;
         }
 
-        if val_type == REG_SZ.0 && data_len >= 2 {
+        if (val_type == REG_SZ.0 || val_type == REG_MULTI_SZ.0) && data_len >= 2 {
             let u16s: Vec<u16> = data_buf[..data_len as usize]
                 .as_chunks::<2>()
                 .0
                 .iter()
                 .map(|&[a, b]| u16::from_le_bytes([a, b]))
                 .collect();
-            let end = u16s.iter().position(|&c| c == 0).unwrap_or(u16s.len());
-            let s = String::from_utf16_lossy(&u16s[..end]);
-            if s.to_ascii_lowercase().contains(&clsid_lower) {
-                apo_installed = true;
+            for part in u16s.split(|&c| c == 0) {
+                if part.is_empty() {
+                    continue;
+                }
+                let s = String::from_utf16_lossy(part).to_ascii_lowercase();
+                if clsids_lower.iter().any(|clsid| s.contains(clsid)) {
+                    apo_installed = true;
+                }
             }
         }
     }
