@@ -33,7 +33,7 @@ pub fn open_or_recreate_main_window(app: &AppHandle) {
 
     let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("VoiceBox")
-        .inner_size(420.0, 740.0)
+        .inner_size(420.0, 790.0)
         .resizable(false)
         .maximizable(false)
         // Evita vazamento COM de `IDropTarget` ao destruir e recriar a WebView no Windows.
@@ -63,6 +63,7 @@ fn handle_tray_menu_event(app: &AppHandle, id: &str) {
             managed.sync_tray_checks();
             let _ = app.emit("state-changed", ());
         }
+        "preset_blue_voice" => apply_tray_preset(app, &managed, PresetId::BlueVoice),
         "preset_clean" => apply_tray_preset(app, &managed, PresetId::Clean),
         "preset_broadcast" => apply_tray_preset(app, &managed, PresetId::Broadcast),
         "preset_clarity" => apply_tray_preset(app, &managed, PresetId::Clarity),

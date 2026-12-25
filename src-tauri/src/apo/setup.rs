@@ -3,8 +3,8 @@ use std::path::Path;
 use std::process::Command;
 
 use voicebox_core::config_gen::{
-    ensure_include_in_config_txt, generate_bypass_config, remove_include_from_config_txt,
-    DEFAULT_INCLUDE_REL,
+    disable_factory_demo_in_config_txt, ensure_include_in_config_txt, generate_bypass_config,
+    remove_include_from_config_txt, DEFAULT_INCLUDE_REL,
 };
 
 use super::registry::read_equalizer_apo_paths;
@@ -162,10 +162,11 @@ pub fn run_elevated_setup_cli(user_sid: &str) -> Result<(), String> {
     apply_icacls(&tmp_dir, &[&grant_local_service, &grant_user])?;
     apply_icacls(&vst_dir, &[&grant_local_service])?;
 
-    // Anexa `Include: voicebox\mic.txt` ao final do `config.txt` preservando regras existentes.
+    // Comenta o demo de fábrica (-6 dB / example.txt) se ainda estiver intocado e anexa `Include: voicebox\mic.txt`.
     let config_txt = paths.config_txt();
     let existing = fs::read_to_string(&config_txt).unwrap_or_default();
-    let updated = ensure_include_in_config_txt(&existing, DEFAULT_INCLUDE_REL);
+    let without_demo = disable_factory_demo_in_config_txt(&existing);
+    let updated = ensure_include_in_config_txt(&without_demo, DEFAULT_INCLUDE_REL);
     if updated != existing {
         fs::write(&config_txt, updated)
             .map_err(|e| format!("Falha ao atualizar config.txt: {e}"))?;

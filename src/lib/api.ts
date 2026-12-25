@@ -58,6 +58,7 @@ function createMockSnapshot(): AppSnapshot {
           voice_base: 'male',
           preset: 'broadcast',
           preset_overrides: {
+            blue_voice: { noise_reduction: null, warmth: 0, clarity: 0 },
             clean: { noise_reduction: null, warmth: 0, clarity: 0 },
             broadcast: { noise_reduction: null, warmth: 0, clarity: 0 },
             clarity: { noise_reduction: null, warmth: 0, clarity: 0 },

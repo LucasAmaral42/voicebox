@@ -38,9 +38,9 @@ mod tests {
     }
 
     use crate::config_gen::{
-        ensure_include_in_config_txt, generate_bypass_config, generate_mic_config,
-        remove_include_from_config_txt, sha256_hex, BYPASS_CONTENT, DEFAULT_INCLUDE_REL,
-        VstAvailability,
+        disable_factory_demo_in_config_txt, ensure_include_in_config_txt, generate_bypass_config,
+        generate_mic_config, remove_include_from_config_txt, sha256_hex, BYPASS_CONTENT,
+        DEFAULT_INCLUDE_REL, VstAvailability,
     };
     use crate::presets::{resolve_dsp_chain, EqFilterType};
     use crate::rnnoise::{decode_rnnoise_chunk, encode_rnnoise_chunk};
@@ -151,10 +151,10 @@ mod tests {
         let male = resolve_dsp_chain(VoiceBase::Male, PresetId::Broadcast, &default_ov, 48_000, 1);
         let female = resolve_dsp_chain(VoiceBase::Female, PresetId::Broadcast, &default_ov, 48_000, 1);
 
-        assert_eq!(male.hpf_hz, 80.0);
+        assert_eq!(male.hpf_hz, 75.0);
         assert_eq!(female.hpf_hz, 105.0);
-        assert_eq!(male.eq_bands[0].fc_hz, 140.0);
-        assert_eq!(female.eq_bands[0].fc_hz, 220.0);
+        assert_eq!(male.eq_bands[0].fc_hz, 120.0);
+        assert_eq!(female.eq_bands[0].fc_hz, 210.0);
 
         // Light nunca liga RNNoise (seguro para ENC físico do QCY GT2).
         assert_eq!(male.effective_noise_reduction, NoiseReduction::Light);
@@ -176,9 +176,9 @@ mod tests {
             clarity: 2,
         };
         let tweaked = resolve_dsp_chain(VoiceBase::Male, PresetId::Broadcast, &ov, 48_000, 1);
-        assert!((tweaked.eq_bands[0].gain_db - 5.0).abs() < 1e-4);
-        assert!((tweaked.eq_bands[3].gain_db - 3.6).abs() < 1e-4);
-        assert!((tweaked.eq_bands[5].gain_db - 3.0).abs() < 1e-4);
+        assert!((tweaked.eq_bands[0].gain_db - 8.5).abs() < 1e-4);
+        assert!((tweaked.eq_bands[3].gain_db - 5.6).abs() < 1e-4);
+        assert!((tweaked.eq_bands[5].gain_db - 5.5).abs() < 1e-4);
     }
 
     #[test]
@@ -199,9 +199,9 @@ mod tests {
         let low_16k = resolve_dsp_chain(VoiceBase::Female, PresetId::Broadcast, &strong, 16_000, 1);
         assert!(low_16k.rnnoise.is_none());
         assert!(low_16k.rnnoise_blocked_by_sample_rate);
-        // 0.45 * 16000 = 7200 Hz -> 7500 Hz e 10500 Hz devem ser omitidos!
+        // 0.45 * 16000 = 7200 Hz -> 7500 Hz e 9500 Hz devem ser omitidos!
         assert!(low_16k.omitted_nyquist_bands.contains(&7500.0));
-        assert!(low_16k.omitted_nyquist_bands.contains(&10500.0));
+        assert!(low_16k.omitted_nyquist_bands.contains(&9500.0));
         assert!(low_16k.eq_bands.iter().all(|b| b.fc_hz < 7200.0));
     }
 
@@ -226,13 +226,14 @@ mod tests {
 
         let idx_device = txt.find("Device: {abcca318-826a-4902-93ca-09cb416531e3}").unwrap();
         let idx_stage = txt.find("Stage: capture").unwrap();
-        let idx_hp = txt.find("Filter: ON HP Fc 90 Hz").unwrap();
+        let idx_hp = txt.find("Filter: ON HP Fc 85 Hz").unwrap();
         let idx_rn = txt.find("rnnoise_mono.dll").unwrap();
         let idx_gate = txt.find("reagate-standalone.dll").unwrap();
         let idx_eq_pk = txt.find("Filter: ON PK").unwrap();
-        let idx_eq_hs = txt.find("Filter: ON HS Fc 9500 Hz Gain 1.0 dB Q 0.71").unwrap();
-        let idx_preamp = txt.find("Preamp: 5.5 dB").unwrap();
+        let idx_eq_hs = txt.find("Filter: ON HS Fc 8500 Hz Gain 3.5 dB Q 0.71").unwrap();
+        let idx_preamp = txt.find("Preamp: 3.5 dB").unwrap();
         let idx_comp = txt.find("reacomp-standalone.dll").unwrap();
+        let idx_makeup = txt.find("Preamp: 8.0 dB").unwrap();
         let idx_lim = txt.find("LoudMax64.dll").unwrap();
         let idx_dev_all = txt.find("Device: all").unwrap();
         let idx_stage_reset = txt.find("Stage: post-mix capture").unwrap();
@@ -246,10 +247,12 @@ mod tests {
         assert!(idx_eq_pk < idx_eq_hs);
         assert!(idx_eq_hs < idx_preamp);
         assert!(idx_preamp < idx_comp);
-        assert!(idx_comp < idx_lim);
+        assert!(idx_comp < idx_makeup);
+        assert!(idx_makeup < idx_lim);
         assert!(idx_lim < idx_dev_all);
         assert!(idx_dev_all < idx_stage_reset);
         assert!(idx_stage_reset < idx_ch_all);
+        assert!(txt.contains("Ratio 0.035000"));
 
         assert!(verify_sha256(txt.as_bytes(), &gen.sha256_hex));
     }
@@ -279,6 +282,18 @@ mod tests {
         // Remoção cirúrgica preserva regras de fone
         let removed = remove_include_from_config_txt(&with_inc, DEFAULT_INCLUDE_REL);
         assert_eq!(removed, original);
+
+        // Demo de fábrica do Equalizer APO (-6 dB + example.txt) é comentada com segurança
+        let factory = "Preamp: -6 dB\nInclude: example.txt\nGraphicEQ: 25 0; 40 0; 63 0; 100 0; 160 0; 250 0; 400 0; 630 0; 1000 0; 1600 0; 2500 0; 4000 0; 6300 0; 10000 0; 16000 0\nInclude: voicebox\\mic.txt\n";
+        let cleaned = disable_factory_demo_in_config_txt(factory);
+        assert!(cleaned.contains("# [VoiceBox] Preamp: -6 dB"));
+        assert!(cleaned.contains("# [VoiceBox] Include: example.txt"));
+        assert!(cleaned.contains("Include: voicebox\\mic.txt"));
+        assert!(!cleaned.lines().any(|l| l.trim() == "Preamp: -6 dB"));
+
+        // Usuário que já customizou config.txt (sem example.txt) não tem seu Preamp alterado
+        let custom = "Preamp: -6 dB\nInclude: peace.txt\n";
+        assert_eq!(disable_factory_demo_in_config_txt(custom), custom);
     }
 
     // === vst_catalog.rs ===

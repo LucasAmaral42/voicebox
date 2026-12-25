@@ -1,5 +1,5 @@
 export type VoiceBase = 'male' | 'female';
-export type PresetId = 'clean' | 'broadcast' | 'clarity' | 'night';
+export type PresetId = 'blue_voice' | 'clean' | 'broadcast' | 'clarity' | 'night';
 export type NoiseReduction = 'off' | 'light' | 'strong';
 
 export interface PresetOverrides {
@@ -98,6 +98,12 @@ export interface PresetMeta {
 }
 
 export const PRESET_LIST: PresetMeta[] = [
+  {
+    id: 'blue_voice',
+    label: 'Blue VO!CE',
+    subtitle: 'Broadcast 1 · Limpeza + Presença',
+    defaultNoiseReduction: 'strong',
+  },
   {
     id: 'clean',
     label: 'Limpo',

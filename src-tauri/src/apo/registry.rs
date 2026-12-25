@@ -88,6 +88,20 @@ pub fn config_has_voicebox_include(paths: &EqualizerApoPaths) -> bool {
     })
 }
 
+pub fn config_has_factory_demo(paths: &EqualizerApoPaths) -> bool {
+    let Ok(raw) = fs::read_to_string(paths.config_txt()) else {
+        return false;
+    };
+    raw.lines().any(|line| {
+        let trimmed = line.trim();
+        let Some((k, v)) = trimmed.split_once(':') else {
+            return false;
+        };
+        k.trim().eq_ignore_ascii_case("include")
+            && v.trim().eq_ignore_ascii_case("example.txt")
+    })
+}
+
 pub fn is_mic_dir_writable(paths: &EqualizerApoPaths) -> bool {
     let tmp_dir = paths.voicebox_tmp_dir();
     let mic_dir = paths.voicebox_config_dir();
@@ -242,6 +256,20 @@ pub fn check_apo_health(
             issue: ApoHealthIssue::AclError,
             message: Some(
                 "Permissão da pasta voicebox ou Include em config.txt precisa de reparo.".into(),
+            ),
+        };
+    }
+
+    if config_has_factory_demo(paths) {
+        return ApoHealthStatus {
+            apo_installed: true,
+            include_configured,
+            vst_ready,
+            mic_writable,
+            issue: ApoHealthIssue::AclError,
+            message: Some(
+                "Equalizer APO ainda tem -6 dB de fábrica em config.txt — clique em Reparar."
+                    .into(),
             ),
         };
     }

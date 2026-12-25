@@ -197,16 +197,24 @@
         </div>
       </div>
     </div>
-    {#if !step4Done}
-      <button
-        type="button"
-        disabled={settingUp}
-        class="mt-2.5 w-full rounded-md bg-[#3B82F6] px-3 py-1.5 text-[11.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-        onclick={onRunElevatedSetup}
-      >
-        {settingUp ? 'Configurando...' : 'Configurar automaticamente (Admin)'}
-      </button>
-    {/if}
+    <button
+      type="button"
+      disabled={settingUp}
+      class={`mt-2.5 w-full rounded-md px-3 py-1.5 text-[11.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-50 ${
+        step4Done
+          ? 'border border-white/[0.12] bg-white/[0.05] text-[#F5F5F7] hover:bg-white/[0.1]'
+          : 'bg-[#3B82F6] text-white'
+      }`}
+      onclick={onRunElevatedSetup}
+    >
+      {#if settingUp}
+        Configurando...
+      {:else if step4Done}
+        Reaplicar configuração (Admin)
+      {:else}
+        Configurar automaticamente (Admin)
+      {/if}
+    </button>
   </div>
 
   <!-- Passo 5: Conferência Final & Dica Discord / Windows -->

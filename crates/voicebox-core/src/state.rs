@@ -37,6 +37,7 @@ pub enum VoiceBase {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PresetId {
+    BlueVoice,
     Clean,
     Broadcast,
     Clarity,
@@ -44,8 +45,9 @@ pub enum PresetId {
 }
 
 impl PresetId {
-    pub const fn all() -> [PresetId; 4] {
+    pub const fn all() -> [PresetId; 5] {
         [
+            PresetId::BlueVoice,
             PresetId::Clean,
             PresetId::Broadcast,
             PresetId::Clarity,

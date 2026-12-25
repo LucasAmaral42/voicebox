@@ -44,6 +44,7 @@ pub struct AppSnapshot {
 
 pub struct TrayHandles {
     pub enabled: CheckMenuItem<tauri::Wry>,
+    pub blue_voice: CheckMenuItem<tauri::Wry>,
     pub clean: CheckMenuItem<tauri::Wry>,
     pub broadcast: CheckMenuItem<tauri::Wry>,
     pub clarity: CheckMenuItem<tauri::Wry>,
@@ -100,6 +101,7 @@ impl ManagedApp {
         if let Ok(tray_guard) = self.tray.lock() {
             if let Some(tray) = tray_guard.as_ref() {
                 let _ = tray.enabled.set_checked(enabled);
+                let _ = tray.blue_voice.set_checked(preset == PresetId::BlueVoice);
                 let _ = tray.clean.set_checked(preset == PresetId::Clean);
                 let _ = tray.broadcast.set_checked(preset == PresetId::Broadcast);
                 let _ = tray.clarity.set_checked(preset == PresetId::Clarity);
@@ -162,6 +164,14 @@ impl ManagedApp {
             None::<&str>,
         )?;
         let sep1 = PredefinedMenuItem::separator(app)?;
+        let item_blue_voice = CheckMenuItem::with_id(
+            app,
+            "preset_blue_voice",
+            "Blue VO!CE",
+            true,
+            preset == PresetId::BlueVoice,
+            None::<&str>,
+        )?;
         let item_clean = CheckMenuItem::with_id(
             app,
             "preset_clean",
@@ -209,6 +219,7 @@ impl ManagedApp {
             &[
                 &item_enabled,
                 &sep1,
+                &item_blue_voice,
                 &item_clean,
                 &item_broadcast,
                 &item_clarity,
@@ -221,6 +232,7 @@ impl ManagedApp {
 
         *self.tray.lock().expect("tray mutex poisoned") = Some(TrayHandles {
             enabled: item_enabled,
+            blue_voice: item_blue_voice,
             clean: item_clean,
             broadcast: item_broadcast,
             clarity: item_clarity,

@@ -63,12 +63,14 @@
     <div class="mb-2 text-[10px] font-medium uppercase tracking-[0.06em] text-[#8E929B]">
       Preset
     </div>
-    <div class="grid grid-cols-2 gap-2">
+    <div class="grid grid-cols-2 gap-1.5">
       {#each PRESET_LIST as preset (preset.id)}
         <button
           type="button"
           {disabled}
-          class={`group relative flex flex-col items-start rounded-lg border px-3 py-2.5 text-left transition-all ${
+          class={`group relative flex flex-col items-start rounded-lg border px-3 py-2 text-left transition-all ${
+            preset.id === 'blue_voice' ? 'col-span-2' : ''
+          } ${
             selectedPreset === preset.id
               ? 'border-[#3B82F6]/45 bg-[#3B82F6]/[0.09] text-[#F5F5F7]'
               : 'border-white/[0.08] bg-[#14161A] text-[#F5F5F7] hover:border-white/[0.14] hover:bg-[#1A1D23]'

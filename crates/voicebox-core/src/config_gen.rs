@@ -63,6 +63,7 @@ pub fn generate_mic_config(
         VoiceBase::Female => "Feminina",
     };
     let preset_label = match chain.preset {
+        PresetId::BlueVoice => "Blue VO!CE",
         PresetId::Clean => "Limpo",
         PresetId::Broadcast => "Broadcast",
         PresetId::Clarity => "Clareza",
@@ -160,27 +161,36 @@ pub fn generate_mic_config(
     }
     out.push('\n');
 
-    // 5. Preamp pós-Gate/EQ + Compressor
-    let _ = writeln!(out, "# 5. Preamp pós-Gate/EQ + Compressor");
-    let _ = writeln!(out, "Preamp: {:.1} dB", chain.preamp_db);
+    // 5. Compressor + Makeup Gain pós-compressor (traz a voz pra frente sem esmagar o detector)
+    let _ = writeln!(out, "# 5. Compressor + Makeup Gain pós-compressor");
+    if chain.preamp_db.abs() >= 0.05 {
+        let _ = writeln!(out, "Preamp: {:.1} dB", chain.preamp_db);
+    }
     if vst.reacomp {
         let path = join_dll_path(&vst.vst_dir, "reacomp-standalone.dll");
-        let _ = writeln!(
-            out,
-            "# TODO(Fase 1B): calibrar curva exata via sonda VST2"
-        );
         let _ = writeln!(out, "{}", format_reacomp_line(&path, &chain.comp));
+        if chain.comp.makeup_db.abs() >= 0.05 {
+            let _ = writeln!(out, "Preamp: {:.1} dB", chain.comp.makeup_db);
+        }
     }
     out.push('\n');
 
-    // 6. Brickwall Limiter (ChunkData pré-verificado)
+    // 6. Brickwall Limiter (LoudMax64 calibrado empiricamente — teto ISP seguro)
     let _ = writeln!(out, "# 6. Brickwall Limiter");
-    if let (Some(dll), Some(chunk)) = (&vst.limiter_dll, &vst.limiter_chunk_b64) {
+    if let Some(dll) = &vst.limiter_dll {
         let path = join_dll_path(&vst.vst_dir, dll);
-        let _ = writeln!(
-            out,
-            "VSTPlugin: Library \"{path}\" ChunkData \"{chunk}\""
-        );
+        if let Some(chunk) = &vst.limiter_chunk_b64 {
+            let _ = writeln!(
+                out,
+                "VSTPlugin: Library \"{path}\" ChunkData \"{chunk}\""
+            );
+        } else {
+            let _ = writeln!(
+                out,
+                "{}",
+                format_loudmax_line(&path, chain.limiter_ceiling_db)
+            );
+        }
     }
     out.push('\n');
 
@@ -198,6 +208,43 @@ pub fn generate_mic_config(
         content: out,
         sha256_hex,
     }
+}
+
+/// Comenta as 3 linhas de demonstração de fábrica do Equalizer APO (`Preamp: -6 dB`,
+/// `Include: example.txt` e o `GraphicEQ:` zerado de 15 bandas) **somente** quando
+/// `Include: example.txt` ainda está ativo no `config.txt`.
+///
+/// Isso evita que uma instalação limpa do Equalizer APO aplique `-6 dB` globais no microfone,
+/// sem tocar em configurações personalizadas de quem já editou o `config.txt`.
+pub fn disable_factory_demo_in_config_txt(existing: &str) -> String {
+    let has_factory_example = existing.lines().any(|line| {
+        parse_include_target(line)
+            .map(|t| t == "example.txt")
+            .unwrap_or(false)
+    });
+
+    if !has_factory_example {
+        return existing.to_string();
+    }
+
+    const FACTORY_GRAPHIC_EQ: &str = "GraphicEQ: 25 0; 40 0; 63 0; 100 0; 160 0; 250 0; 400 0; 630 0; 1000 0; 1600 0; 2500 0; 4000 0; 6300 0; 10000 0; 16000 0";
+
+    let mut out = String::with_capacity(existing.len() + 64);
+    for line in existing.lines() {
+        let trimmed = line.trim();
+        let is_factory_line = trimmed.eq_ignore_ascii_case("Preamp: -6 dB")
+            || parse_include_target(line)
+                .map(|t| t == "example.txt")
+                .unwrap_or(false)
+            || trimmed.eq_ignore_ascii_case(FACTORY_GRAPHIC_EQ);
+
+        if is_factory_line {
+            let _ = writeln!(out, "# [VoiceBox] {trimmed}");
+        } else {
+            let _ = writeln!(out, "{line}");
+        }
+    }
+    out
 }
 
 /// Adiciona `Include: <include_rel>` **ao final** do `config.txt` caso ainda não exista
@@ -276,12 +323,14 @@ fn ms_to_norm(ms: f32, max_ms: f32) -> f32 {
 }
 
 fn format_reagate_line(dll_path: &str, gate: &ReaGateParams) -> String {
+    // Calibrado empiricamente via VST2 effGetParamDisplay em reagate-standalone.dll:
+    // Thresh = 10^(dB/20), Attack = ms/500, Release = ms/5000, Pre-open = ms/250, Hold = ms/1000.
     let thresh = db_to_linear_clamped(gate.thresh_db);
     let hold = ms_to_norm(gate.hold_ms, 1000.0);
     let hipass = (gate.hipass_hz / 20_000.0).clamp(0.0, 1.0);
     let pre_open = ms_to_norm(gate.pre_open_ms, 250.0);
     let attack = ms_to_norm(gate.attack_ms, 500.0);
-    let release = ms_to_norm(gate.release_ms, 1000.0);
+    let release = ms_to_norm(gate.release_ms, 5000.0);
     let hysteresis = db_to_linear_clamped(gate.hysteresis_db);
     let rms = ms_to_norm(gate.rms_ms, 1000.0);
 
@@ -291,17 +340,25 @@ fn format_reagate_line(dll_path: &str, gate: &ReaGateParams) -> String {
 }
 
 fn format_reacomp_line(dll_path: &str, comp: &ReaCompParams) -> String {
+    // Calibrado empiricamente via VST2 effGetParamDisplay em reacomp-standalone.dll:
+    // Thresh = 10^(dB/20), Ratio = (ratio - 1) / 100 (0.03 = 4.0:1), Attack = ms/500,
+    // Release = ms/5000, Knee = dB/24, RMS = ms/1000, Wet = 1.0 (0 dB unity).
     let thresh = db_to_linear_clamped(comp.threshold_db);
-    // Ratio aproximado 1:1..inf em escala normalizada (TODO Fase 1B: calibrar curva real do ReaComp).
-    let ratio = ((comp.ratio - 1.0) / (comp.ratio.max(1.0) + 9.0)).clamp(0.0, 1.0);
+    let ratio = ((comp.ratio - 1.0) / 100.0).clamp(0.0, 1.0);
     let attack = ms_to_norm(comp.attack_ms, 500.0);
     let release = ms_to_norm(comp.release_ms, 5000.0);
     let knee = (comp.knee_db / 24.0).clamp(0.0, 1.0);
     let rms = ms_to_norm(comp.rms_ms, 1000.0);
-    // ReaComp Wet vai de -inf a +12 dB (0.25 ~= 0 dB em escala linear normalizada por +12 dB = 3.98107).
-    let wet = (10.0_f32.powf((comp.makeup_db - 12.0) / 20.0)).clamp(0.0, 1.0);
-
     format!(
-        "VSTPlugin: Library \"{dll_path}\" Thresh {thresh:.6} Ratio {ratio:.6} Attack {attack:.6} Release {release:.6} Knee {knee:.6} \"RMS size\" {rms:.6} Dry 3.16228e-8 Wet {wet:.6} AutoMkUp 0"
+        "VSTPlugin: Library \"{dll_path}\" Thresh {thresh:.6} Ratio {ratio:.6} Attack {attack:.6} Release {release:.6} Knee {knee:.6} \"RMS size\" {rms:.6} Dry 3.16228e-8 Wet 1.000000 AutoMkUp 0"
+    )
+}
+
+fn format_loudmax_line(dll_path: &str, ceiling_db: f32) -> String {
+    // Calibrado empiricamente via VST2 effGetParamDisplay em LoudMax64.dll:
+    // Thresh e Output mapeiam -30.0 dB..0.0 dB linearmente em 0.0..1.0; ISP Detection >= 0.5 = ON.
+    let norm = ((ceiling_db + 30.0) / 30.0).clamp(0.0, 1.0);
+    format!(
+        "VSTPlugin: Library \"{dll_path}\" Thresh {norm:.6} Output {norm:.6} \"Fader Link\" 0 \"ISP Detection\" 1"
     )
 }
