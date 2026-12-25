@@ -1,0 +1,44 @@
+name: CI (PR Checks)
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  check:
+    name: Typecheck, Build, Tests & Clippy
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Frontend typecheck and build
+        run: |
+          npm run check
+          npm run build
+
+      - name: Rust unit tests and clippy
+        run: |
+          cargo test --workspace
+          cargo clippy --workspace --all-targets -- -D warnings
