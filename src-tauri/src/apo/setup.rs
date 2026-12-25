@@ -1,14 +1,25 @@
 use std::fs;
+use std::io::Read;
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
 
 use voicebox_core::config_gen::{
     disable_factory_demo_in_config_txt, ensure_include_in_config_txt, generate_bypass_config,
-    remove_include_from_config_txt, DEFAULT_INCLUDE_REL,
+    remove_include_from_config_txt, sha256_hex, DEFAULT_INCLUDE_REL,
 };
+use voicebox_core::vst_catalog::verify_sha256;
 
 use super::registry::read_equalizer_apo_paths;
 use super::vst_installer::install_missing_vsts;
+use super::EqualizerApoPaths;
+
+/// Instalador oficial do Equalizer APO 1.4.2 (64-bit) validado por SHA-256.
+const EQUALIZER_APO_URL: &str =
+    "https://sourceforge.net/projects/equalizerapo/files/1.4.2/EqualizerAPO-x64-1.4.2.exe/download";
+const EQUALIZER_APO_SHA256: &str =
+    "7403be7427bbe1936a40dded082829b6e217fc4f5990fee5cba501f0ae055afa";
+const MAX_APO_INSTALLER_BYTES: usize = 32 * 1024 * 1024;
 
 /// SID bem-conhecido de `NT AUTHORITY\LOCAL SERVICE` (independe do idioma do Windows).
 pub const LOCAL_SERVICE_SID: &str = "S-1-5-19";
@@ -135,10 +146,14 @@ pub fn open_recording_settings() -> Result<(), String> {
     Ok(())
 }
 
-/// Executa o provisionamento administrativo (chamado antes do `single-instance` no `main()`).
+/// Executa o provisionamento administrativo completo (chamado antes do `single-instance` no `main()`):
+/// 1. Baixa e instala o Equalizer APO 1.4.2 silenciosamente (`/S`) caso ainda não esteja instalado;
+/// 2. Baixa e extrai os plugins VST2 oficiais (SHA-256 verificado);
+/// 3. Configura ACLs seguras, remove o demo `-6 dB` de fábrica e registra `Include: voicebox\mic.txt`;
+/// 4. Se acabou de instalar o Equalizer APO, abre o `DeviceSelector.exe` automaticamente.
 pub fn run_elevated_setup_cli(user_sid: &str) -> Result<(), String> {
-    let paths = read_equalizer_apo_paths()
-        .ok_or_else(|| "Equalizer APO não encontrado no Registro.".to_string())?;
+    let apo_was_missing = read_equalizer_apo_paths().is_none();
+    let paths = ensure_equalizer_apo_installed()?;
 
     let voicebox_dir = paths.voicebox_config_dir();
     let tmp_dir = paths.voicebox_tmp_dir();
@@ -180,7 +195,80 @@ pub fn run_elevated_setup_cli(user_sid: &str) -> Result<(), String> {
             .map_err(|e| format!("Falha ao criar mic.txt inicial: {e}"))?;
     }
 
+    // Se o Equalizer APO acabou de ser instalado, abre o DeviceSelector (já elevado) para o usuário
+    // apenas marcar o microfone dele em Capture devices e dar OK.
+    if apo_was_missing {
+        let ds = paths.install_path.join("DeviceSelector.exe");
+        let exe = if ds.is_file() {
+            ds
+        } else {
+            paths.install_path.join("Configurator.exe")
+        };
+        if exe.is_file() {
+            let _ = Command::new(&exe).spawn();
+        }
+    }
+
     Ok(())
+}
+
+fn ensure_equalizer_apo_installed() -> Result<EqualizerApoPaths, String> {
+    if let Some(paths) = read_equalizer_apo_paths() {
+        return Ok(paths);
+    }
+
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(15))
+        .timeout_read(Duration::from_secs(90))
+        // SourceForge entrega o binário direto (em vez de página HTML) para agentes CLI.
+        .user_agent("curl/8.5.0")
+        .build();
+
+    let resp = agent
+        .get(EQUALIZER_APO_URL)
+        .call()
+        .map_err(|e| format!("Falha ao baixar Equalizer APO 1.4.2 (verifique sua internet): {e}"))?;
+
+    let mut bytes = Vec::new();
+    resp.into_reader()
+        .take((MAX_APO_INSTALLER_BYTES + 1) as u64)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("Falha ao ler instalador do Equalizer APO: {e}"))?;
+
+    if bytes.len() > MAX_APO_INSTALLER_BYTES {
+        return Err("Instalador do Equalizer APO excedeu o limite de segurança (32 MB).".into());
+    }
+
+    if !verify_sha256(&bytes, EQUALIZER_APO_SHA256) {
+        let got = sha256_hex(&bytes);
+        return Err(format!(
+            "Falha de integridade SHA-256 ao baixar Equalizer APO (recebido {got})."
+        ));
+    }
+
+    let installer_path = std::env::temp_dir().join(format!(
+        "voicebox_equalizer_apo_1.4.2_{}.exe",
+        std::process::id()
+    ));
+    fs::write(&installer_path, &bytes)
+        .map_err(|e| format!("Falha ao salvar instalador do Equalizer APO: {e}"))?;
+
+    let status = Command::new(&installer_path)
+        .arg("/S")
+        .status()
+        .map_err(|e| format!("Falha ao executar instalador do Equalizer APO: {e}"))?;
+    let _ = fs::remove_file(&installer_path);
+
+    if !status.success() {
+        return Err(format!(
+            "Instalador do Equalizer APO encerrou com código {:?}.",
+            status.code()
+        ));
+    }
+
+    read_equalizer_apo_paths().ok_or_else(|| {
+        "Equalizer APO instalado, mas não localizado no Registro do Windows.".to_string()
+    })
 }
 
 /// Remove a linha `Include: voicebox\mic.txt` e limpa diretórios do VoiceBox (desinstalação real).

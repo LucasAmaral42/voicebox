@@ -239,13 +239,40 @@
   async function handleRunElevatedSetup() {
     settingUp = true;
     try {
-      snapshot = await runElevatedSetup();
-      showToast('Equalizer APO configurado com sucesso');
+      const next = await runElevatedSetup();
+      snapshot = next;
+      const active =
+        next.endpoints.find((e) => e.guid === next.state.device?.guid) ??
+        next.endpoints[0] ??
+        null;
+      if (active && !active.apo_installed) {
+        showToast('Instalado! Marque seu microfone no DeviceSelector e clique em Verificar.');
+      } else {
+        showToast('Tudo configurado com sucesso!');
+      }
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err));
     } finally {
       settingUp = false;
     }
+  }
+
+  async function handleRecheckSetup() {
+    await refreshState();
+    if (!snapshot) return;
+    if (!snapshot.health.apo_installed) {
+      showToast('Equalizer APO não encontrado — clique em Instalar tudo automaticamente.');
+      return;
+    }
+    const active =
+      snapshot.endpoints.find((e) => e.guid === snapshot!.state.device?.guid) ??
+      snapshot.endpoints[0] ??
+      null;
+    if (active && !active.apo_installed) {
+      showToast('APO instalado! Agora marque seu microfone no DeviceSelector.');
+      return;
+    }
+    showToast('Tudo verificado e pronto!');
   }
 
   async function handleStartRecord() {
@@ -313,7 +340,7 @@
         onSelectVoiceBase={handleSelectVoiceBase}
         onSelectDevice={handleSelectDevice}
         onOpenDeviceSelector={() => void openDeviceSelector()}
-        onRecheck={() => void refreshState()}
+        onRecheck={() => void handleRecheckSetup()}
         onRunElevatedSetup={handleRunElevatedSetup}
         onOpenRecordingSettings={() => void openRecordingSettings()}
         onFinish={() => (showSetup = false)}

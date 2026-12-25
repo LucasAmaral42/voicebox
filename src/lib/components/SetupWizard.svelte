@@ -40,7 +40,10 @@
     !!activeEndpoint && activeEndpoint.apo_installed && !activeEndpoint.disable_sysfx,
   );
   const step4Done = $derived(
-    health.include_configured && health.vst_ready && health.mic_writable,
+    health.apo_installed &&
+      health.include_configured &&
+      health.vst_ready &&
+      health.mic_writable,
   );
 </script>
 
@@ -62,6 +65,29 @@
       Voltar
     </button>
   </div>
+
+  <!-- Ação principal em 1 clique quando falta Equalizer APO ou VSTs -->
+  {#if !step2Done || !step4Done}
+    <div class="rounded-lg border border-[#3B82F6]/35 bg-[#3B82F6]/[0.08] p-3">
+      <div class="text-[12.5px] font-semibold text-[#F5F5F7]">
+        Instalação automática (1 clique)
+      </div>
+      <p class="mt-0.5 text-[11px] leading-relaxed text-[#C4C7CE]">
+        Baixa e instala o Equalizer APO + plugins oficiais (SHA-256) e abre o seletor para você
+        marcar seu microfone.
+      </p>
+      <button
+        type="button"
+        disabled={settingUp}
+        class="mt-2.5 w-full rounded-md bg-[#3B82F6] px-3 py-2 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-55"
+        onclick={onRunElevatedSetup}
+      >
+        {settingUp
+          ? 'Baixando e instalando... (aguarde ~15s)'
+          : 'Instalar tudo automaticamente (Admin)'}
+      </button>
+    </div>
+  {/if}
 
   <!-- Passo 1: Base Vocal -->
   <div class="rounded-lg border border-white/[0.08] bg-[#14161A] p-2.5">
@@ -111,7 +137,7 @@
           <p class="mt-0.5 text-[11px] text-[#8E929B]">
             {step2Done
               ? 'Detectado no Windows.'
-              : 'Instale o Equalizer APO 64-bit (reiniciar o áudio derruba calls ativas).'}
+              : 'Será instalado automaticamente pelo botão azul acima.'}
           </p>
         </div>
       </div>
