@@ -29,6 +29,11 @@ pub fn install_missing_vsts(vst_dir: &Path) -> Result<(), String> {
         .build();
 
     for artifact in missing {
+        if artifact.kind == VstPackageKind::NsisInstaller
+            && try_copy_from_known_system_dirs(artifact, vst_dir)?
+        {
+            continue;
+        }
         let bytes = download_verified(&agent, artifact)?;
         match artifact.kind {
             VstPackageKind::Zip => extract_zip_artifact(&bytes, artifact, vst_dir)?,
@@ -118,6 +123,47 @@ pub fn extract_zip_artifact(
 }
 
 #[cfg(windows)]
+fn known_vst_search_roots() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    for env_key in ["ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"] {
+        if let Some(pf) = std::env::var_os(env_key) {
+            let pf_path = PathBuf::from(pf);
+            roots.push(pf_path.join("VSTPlugins").join("ReaPlugs"));
+            roots.push(pf_path.join("VSTPlugins"));
+        }
+    }
+    roots.push(PathBuf::from(r"C:\Program Files\VSTPlugins\ReaPlugs"));
+    roots.push(PathBuf::from(r"C:\Program Files\VSTPlugins"));
+    roots
+}
+
+#[cfg(not(windows))]
+fn known_vst_search_roots() -> Vec<PathBuf> {
+    Vec::new()
+}
+
+fn try_copy_from_known_system_dirs(artifact: &VstArtifact, vst_dir: &Path) -> Result<bool, String> {
+    let roots = known_vst_search_roots();
+    let mut found_files = Vec::with_capacity(artifact.files.len());
+    for mapping in artifact.files {
+        let Some(found) = roots
+            .iter()
+            .find_map(|root| find_file_recursive(root, mapping.archive_path))
+        else {
+            return Ok(false);
+        };
+        found_files.push((found, mapping.target_filename));
+    }
+
+    for (src, target_filename) in found_files {
+        let dll_bytes = fs::read(&src)
+            .map_err(|e| format!("Falha ao ler '{}': {e}", src.display()))?;
+        write_dll_atomic(vst_dir, target_filename, &dll_bytes)?;
+    }
+    Ok(true)
+}
+
+#[cfg(windows)]
 fn extract_nsis_artifact(
     exe_bytes: &[u8],
     artifact: &VstArtifact,
@@ -158,11 +204,7 @@ fn extract_nsis_artifact(
 
     let result = (|| -> Result<(), String> {
         let mut search_roots = vec![extract_dir.clone()];
-        if let Some(pf) = std::env::var_os("ProgramFiles") {
-            let pf_path = PathBuf::from(pf);
-            search_roots.push(pf_path.join("VSTPlugins").join("ReaPlugs"));
-            search_roots.push(pf_path.join("VSTPlugins"));
-        }
+        search_roots.extend(known_vst_search_roots());
 
         for mapping in artifact.files {
             let found = search_roots
@@ -230,4 +272,25 @@ fn find_file_recursive(dir: &Path, filename: &str) -> Option<PathBuf> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn live_install_missing_vsts_to_temp_dir() {
+        let dir = std::env::temp_dir().join(format!("vb_live_vst_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let res = install_missing_vsts(&dir);
+        println!("install_missing_vsts result: {res:?}");
+        if let Ok(entries) = fs::read_dir(&dir) {
+            for e in entries.flatten() {
+                println!("  installed: {:?}", e.file_name());
+            }
+        }
+        let _ = fs::remove_dir_all(&dir);
+        assert!(res.is_ok(), "Falhou: {res:?}");
+    }
 }
