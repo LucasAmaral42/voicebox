@@ -100,8 +100,8 @@ export interface PresetMeta {
 export const PRESET_LIST: PresetMeta[] = [
   {
     id: 'blue_voice',
-    label: 'Blue VO!CE',
-    subtitle: 'Broadcast 1 · Limpeza + Presença',
+    label: 'Emissor 1',
+    subtitle: 'Studio Broadcast · Limpeza + Presença',
     defaultNoiseReduction: 'strong',
   },
   {

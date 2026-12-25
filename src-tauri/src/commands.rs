@@ -168,7 +168,7 @@ impl ManagedApp {
         let item_blue_voice = CheckMenuItem::with_id(
             app,
             "preset_blue_voice",
-            "Blue VO!CE",
+            "Emissor 1",
             true,
             preset == PresetId::BlueVoice,
             None::<&str>,
