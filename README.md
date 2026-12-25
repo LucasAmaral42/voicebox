@@ -1,20 +1,44 @@
 # VoiceBox
 
-> Aplicativo desktop minimalista em **Tauri v2 (Rust + Svelte/TypeScript/Tailwind)** para aplicar processamento de voz estilo **Logitech Blue VO!CE** diretamente no microfone real do **QCY Heroad GT2** via **Equalizer APO** — sem criar microfone virtual.
+> Aplicativo desktop minimalista para Windows em **Tauri v2 (Rust + Svelte 5 + Tailwind CSS)** que aplica processamento vocal estilo **Logitech Blue VO!CE** diretamente no seu microfone real via **Equalizer APO** — sem criar microfone virtual.
 
 ---
 
-## Navegação da Documentação
+## Download e Instalação (Windows 10/11 64-bit)
+
+1. Baixe o instalador mais recente em [**GitHub Releases**](https://github.com/LucasAmaral42/voicebox/releases/latest) (`VoiceBox_x.x.x_x64-setup.exe`).
+2. Execute o instalador e abra o **VoiceBox**.
+3. Na primeira abertura, clique em **`Instalar tudo automaticamente (Admin)`**:
+   - Instala silenciosamente o **Equalizer APO 1.4.2 (64-bit)** (validado por SHA-256);
+   - Baixa e instala os plugins VST2 oficiais (`ReaGate`, `ReaComp`, `RNNoise`, `LoudMax64`) com validação SHA-256;
+   - Configura permissões seguras por SID e remove o `-6 dB` de fábrica do `config.txt`;
+   - Abre o **Device Selector** automaticamente — basta marcar **apenas o seu microfone** em *Capture devices* e clicar em **OK**.
+4. Volte ao VoiceBox, clique em **`Verificar novamente`** e escolha seu preset!
+
+> **Atualizações automáticas:** versões futuras são detectadas e instaladas em 1 clique direto pelo app via `tauri-plugin-updater` (assinadas com Ed25519).
+
+---
+
+## Recursos
+
+- **Sem microfone virtual:** processa o microfone físico real (compatível com Discord, jogos, OBS, Teams, etc., sem VB-Cable).
+- **Presets prontos (Base Masculina e Feminina):**
+  - **Blue VO!CE** *(baseado no Emissor 1 / Broadcast 1)*: `HPF 61 Hz`, `RNNoise` + `ReaGate -35 dB`, EQ de 3 bandas (`160 Hz / 900 Hz / 4550 Hz`), De-Esser, Compressor e Limiter `LoudMax64` ISP.
+  - **Limpo:** natural para o dia a dia.
+  - **Broadcast:** voz encorpada estilo rádio/podcast.
+  - **Clareza:** destaque vocal em jogos e calls.
+  - **Noite:** falar baixo com ganho e redução de ruído forte.
+- **Controles rápidos salvos por preset:** Redução de Ruído (`Off | Leve | Forte`), `Graves / Corpo` (`-3..+3`) e `Clareza` (`-3..+3`).
+- **Teste de voz integrado (6s):** grava e reproduz em loop pós-efeito para comparar **Ativo vs. Desligado**.
+- **Leve e silencioso:** inicia minimizado na bandeja do Windows (`--minimized`), desliga o medidor de microfone quando a janela fecha e coloca em **Bypass** ao sair pela bandeja.
+
+---
+
+## Arquitetura e Documentação
 
 ### Visão & Planejamento
-- [Visão Geral do Produto](docs/00-visao-geral.md) — objetivo, usuários (PCs separados), escopo da v1 (perfil único) e evolução para múltiplos perfis na v1.1.
-- [Roadmap de Fases](docs/01-roadmap.md) — etapas de validação, MVP funcional e recursos planejados para v1.1+.
-
-### Pesquisa Técnica e de Mercado *(branch `research`)*
-Os estudos exploratórios iniciais ficam isolados na branch [`research`](https://github.com/LucasAmaral42/voicebox/tree/research/docs/pesquisa) para manter a `main` focada na fonte da verdade do projeto:
-- [01 — Projetos Existentes e Lições de UX](https://github.com/LucasAmaral42/voicebox/blob/research/docs/pesquisa/01-projetos-existentes.md)
-- [02 — Arquitetura do Equalizer APO e VST2](https://github.com/LucasAmaral42/voicebox/blob/research/docs/pesquisa/02-equalizer-apo-arquitetura.md)
-- [03 — DSP Vocal e Stack GUI em Rust](https://github.com/LucasAmaral42/voicebox/blob/research/docs/pesquisa/03-dsp-vocal-e-stack-rust.md)
+- [Visão Geral do Produto](docs/00-visao-geral.md)
+- [Roadmap de Fases](docs/01-roadmap.md)
 
 ### Decisões de Arquitetura (ADRs)
 - [ADR-001 — Motor de Áudio via Equalizer APO (Sem Microfone Virtual)](docs/decisoes/ADR-001-motor-audio-equalizer-apo.md)
@@ -23,30 +47,28 @@ Os estudos exploratórios iniciais ficam isolados na branch [`research`](https:/
 - [ADR-004 — Estratégia de UX, Minimalismo e Faseamento de Perfis](docs/decisoes/ADR-004-estrategia-ux-perfis.md)
 - [ADR-005 — Distribuição e Atualizações Automáticas (`tauri-plugin-updater`)](docs/decisoes/ADR-005-distribuicao-e-auto-update.md)
 
-### Especificações
-- [Sonda Real de Hardware — QCY Heroad GT2](docs/specs/sonda-hardware-gt2.md) — formato 48 kHz mono, 3 GUIDs históricos e APOs do fabricante (`THXAPO` / `VocaEffectPack`).
-- [UX, Telas e Fluxos](docs/specs/ux-telas-e-fluxos.md) — layout estilo Linear/Apple, bandeja do Windows, teste de voz e 3 controles humanos.
-- [Presets e Parâmetros DSP](docs/specs/presets-e-parametros-dsp.md) — calibração inicial dos 4 presets para voz masculina e feminina.
-- [Setup Guiado e Integração com Equalizer APO](docs/specs/setup-guiado-e-integracao-apo.md) — instalação única, permissões de pasta, escrita atômica e verificações de integridade.
+### Especificações & Pesquisa
+- [Sonda Real de Hardware — QCY Heroad GT2](docs/specs/sonda-hardware-gt2.md)
+- [UX, Telas e Fluxos](docs/specs/ux-telas-e-fluxos.md)
+- [Presets e Parâmetros DSP](docs/specs/presets-e-parametros-dsp.md)
+- [Setup Guiado e Integração com Equalizer APO](docs/specs/setup-guiado-e-integracao-apo.md)
+- [Pesquisa Técnica Inicial *(branch `research`)*](https://github.com/LucasAmaral42/voicebox/tree/research/docs/pesquisa)
 
 ---
 
-## Status Atual
-
-- **Fase 0 (Documentação e ADRs):** concluída.
-- **Implementado na `main`:**
-  - `crates/voicebox-core`: presets (Masculina/Feminina), gerador de `mic.txt` (guarda de Nyquist e reset de escopo), encoder de `ChunkData` do RNNoise e persistência atômica de `state.json`.
-  - `src/` (Svelte 5 + Tailwind v4): tela principal, VU meter, ajuste rápido por preset, teste de voz (6s), menu `⋯`, Setup Guiado (com abertura automática na 1ª execução) e mock de preview no navegador.
-  - `src-tauri/` (Tauri v2): System Tray, `single-instance`, autostart (`--minimized`), worker `cpal`, enumeração/saúde do APO, setup elevado por SID com download automático e verificação SHA-256 dos VST2 oficiais (`ReaPlugs`, `RNNoise`, `LoudMax64`) e hook NSIS de desinstalação.
-- **Próximas pendências para fechar a v1:**
-  - Calibração empírica das curvas VST2 (`ReaGate`, `ReaComp`, `LoudMax64`).
-  - Teste prático no QCY Heroad GT2 real (convivência com `THXAPO` / `VocaEffectPack` e afinação dos presets).
-  - Auto-updater (`tauri-plugin-updater` + Ed25519 + GitHub Releases, Fase 4).
-
-## Comandos Úteis
+## Desenvolvimento Local
 
 ```bash
-cargo test -p voicebox-core   # testes unitários do núcleo DSP/config
-npm run check                 # verificação de tipos Svelte/TypeScript
-npm run dev                   # preview da interface no navegador (modo mock)
+npm install
+npm run check                                           # svelte-check (0 erros)
+npm run dev                                             # preview da UI no navegador (modo mock)
+cargo test --workspace                                  # testes unitários do núcleo DSP/config
+cargo clippy --workspace --all-targets -- -D warnings   # lint Rust
+cargo build --release -p voicebox                       # binário release em target/release/voicebox.exe
 ```
+
+### Publicando uma nova Release
+
+1. Atualize a versão em `package.json`, `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json`.
+2. Faça commit na `main`, crie a tag (ex.: `git tag v0.1.1`) e envie (`git push origin main --tags`).
+3. O GitHub Actions (`.github/workflows/release.yml`) compila o instalador NSIS assinado e publica automaticamente na aba **Releases** com `latest.json` para auto-update.

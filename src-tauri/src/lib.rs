@@ -112,6 +112,7 @@ pub fn run() {
             MacosLauncher::LaunchAgent,
             Some(vec!["--minimized"]),
         ))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(managed)
         .invoke_handler(tauri::generate_handler![
             commands::get_app_state,
@@ -127,6 +128,7 @@ pub fn run() {
             commands::set_autostart,
             commands::copy_diagnostics,
             commands::check_updates,
+            commands::install_update,
             commands::run_elevated_setup,
             commands::open_device_selector,
             commands::open_recording_settings,

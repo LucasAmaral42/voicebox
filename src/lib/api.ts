@@ -243,6 +243,12 @@ export async function checkUpdates(): Promise<UpdateInfo | null> {
   return null;
 }
 
+export async function installUpdate(): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke('install_update');
+  }
+}
+
 export async function runElevatedSetup(): Promise<AppSnapshot> {
   if (isTauriRuntime()) {
     return invoke<AppSnapshot>('run_elevated_setup');

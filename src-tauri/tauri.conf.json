@@ -17,6 +17,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
@@ -29,6 +30,17 @@
         "installMode": "currentUser",
         "installerHooks": "./installer/hooks.nsh",
         "languages": ["PortugueseBR", "English"]
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ1MkU3OTA5QUI2MDc0MTEKUldRUmRHQ3JDWGt1UlZiMi9BaVhGMnB1a2J3Ti93ajZSWHdtQkJ5b3U1bjhpOWJnQ1dUVk1waGkK",
+      "endpoints": [
+        "https://github.com/LucasAmaral42/voicebox/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

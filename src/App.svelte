@@ -5,6 +5,7 @@
     copyDiagnostics,
     getAppState,
     getVuLevel,
+    installUpdate,
     isTauriRuntime,
     openDeviceSelector,
     openRecordingSettings,
@@ -227,13 +228,26 @@
 
   async function handleCheckUpdates() {
     if (!snapshot) return;
-    const update = await checkUpdates();
-    snapshot = { ...snapshot, update };
-    showToast(
-      update?.available
-        ? `Versão v${update.version} disponível`
-        : 'Você já está na versão mais recente',
-    );
+    try {
+      const update = await checkUpdates();
+      snapshot = { ...snapshot, update };
+      showToast(
+        update?.available
+          ? `Versão v${update.version} disponível`
+          : 'Você já está na versão mais recente',
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function handleInstallUpdate() {
+    showToast('Baixando e instalando atualização...');
+    try {
+      await installUpdate();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err));
+    }
   }
 
   async function handleRunElevatedSetup() {
@@ -365,7 +379,7 @@
         update={snapshot.update}
         onRepair={() => (showSetup = true)}
         onOpenRecordingSettings={() => void openRecordingSettings()}
-        onInstallUpdate={() => showToast('Atualização disponível no app Tauri')}
+        onInstallUpdate={handleInstallUpdate}
       />
 
       <VuMeter

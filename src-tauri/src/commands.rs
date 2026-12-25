@@ -7,6 +7,7 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::AppHandle;
 use tauri::State;
 use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
+use tauri_plugin_updater::UpdaterExt as _;
 use voicebox_core::config_gen::generate_mic_config;
 use voicebox_core::presets::resolve_dsp_chain;
 use voicebox_core::state::{
@@ -426,9 +427,40 @@ pub fn copy_diagnostics(app: AppHandle, managed: State<'_, ManagedApp>) -> Resul
 }
 
 #[tauri::command]
-pub fn check_updates() -> Option<UpdateInfo> {
-    // Será conectado ao `tauri-plugin-updater` na Fase 4 junto às chaves Ed25519.
-    None
+pub async fn check_updates(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
+    let updater = app
+        .updater()
+        .map_err(|e| format!("Falha ao iniciar verificador de atualização: {e}"))?;
+    match updater.check().await {
+        Ok(Some(update)) => Ok(Some(UpdateInfo {
+            available: true,
+            version: update.version,
+            notes: update.body,
+        })),
+        Ok(None) => Ok(None),
+        Err(e) => Err(format!("Falha ao verificar atualizações: {e}")),
+    }
+}
+
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Result<(), String> {
+    let updater = app
+        .updater()
+        .map_err(|e| format!("Falha ao iniciar atualizador: {e}"))?;
+    let Some(update) = updater
+        .check()
+        .await
+        .map_err(|e| format!("Falha ao verificar atualização: {e}"))?
+    else {
+        return Ok(());
+    };
+
+    update
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(|e| format!("Falha ao baixar/instalar atualização: {e}"))?;
+
+    app.restart();
 }
 
 #[tauri::command]
