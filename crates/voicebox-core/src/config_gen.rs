@@ -63,7 +63,7 @@ pub fn generate_mic_config(
         VoiceBase::Female => "Feminina",
     };
     let preset_label = match chain.preset {
-        PresetId::BlueVoice => "Blue VO!CE",
+        PresetId::BlueVoice => "Emissor 1",
         PresetId::Clean => "Limpo",
         PresetId::Broadcast => "Broadcast",
         PresetId::Clarity => "Clareza",
