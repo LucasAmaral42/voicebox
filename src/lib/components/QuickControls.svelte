@@ -64,8 +64,8 @@
   }
 </script>
 
-<section class="rounded-lg border border-white/[0.08] bg-[#14161A] px-3.5 py-3">
-  <div class="mb-3 flex items-center justify-between gap-2">
+<section class="rounded-lg border border-white/[0.08] bg-[#14161A] px-3.5 py-2.5">
+  <div class="mb-2.5 flex items-center justify-between gap-2">
     <span class="text-[10px] font-medium uppercase tracking-[0.06em] text-[#8E929B]">
       Ajuste rápido <span class="text-white/30">· salvo no preset</span>
     </span>

@@ -297,8 +297,8 @@
   }
 </script>
 
-<main class="flex min-h-screen w-full items-start justify-center bg-[#0B0C0E] p-4">
-  <div class="w-full max-w-[388px] flex flex-col gap-3.5">
+<main class="flex min-h-screen w-full items-start justify-center bg-[#0B0C0E] p-3.5">
+  <div class="w-full max-w-[392px] flex flex-col gap-3">
     {#if !snapshot || !activeProfile}
       <div class="flex h-64 items-center justify-center text-[12px] text-[#8E929B]">
         Carregando VoiceBox...

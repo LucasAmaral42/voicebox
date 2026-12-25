@@ -33,7 +33,7 @@ pub fn open_or_recreate_main_window(app: &AppHandle) {
 
     let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("VoiceBox")
-        .inner_size(420.0, 670.0)
+        .inner_size(420.0, 740.0)
         .resizable(false)
         .maximizable(false)
         // Evita vazamento COM de `IDropTarget` ao destruir e recriar a WebView no Windows.
